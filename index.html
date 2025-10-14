@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login / Signup Portal</title>
+  <style>
+    :root{
+      --bg-1:#0f172a; /* dark navy */
+      --glass: rgba(255,255,255,0.06);
+      --accent-a:#7c3aed; /* purple */
+      --accent-b:#06b6d4; /* cyan */
+      --muted: rgba(255,255,255,0.75);
+    }
+    /* page layout */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;}
+    body{
+      background: radial-gradient(800px 400px at 10% 10%, rgba(124,58,237,0.12), transparent),
+                  radial-gradient(700px 350px at 90% 90%, rgba(6,182,212,0.08), transparent),
+                  linear-gradient(180deg,var(--bg-1),#071024 120%);
+      display:grid;place-items:center;padding:48px;
+      color:var(--muted);
+    }
+
+    /* card */
+    .card{
+      width:100%;max-width:920px;border-radius:18px;padding:28px;position:relative;overflow:hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      display:grid;grid-template-columns:1fr 420px;gap:28px;align-items:stretch;
+      backdrop-filter: blur(8px) saturate(120%);
+    }
+
+    /* left hero */
+    .hero{
+      padding:28px;border-radius:12px;
+      background: linear-gradient(135deg, rgba(124,58,237,0.06), rgba(6,182,212,0.04));
+      display:flex;flex-direction:column;justify-content:center;gap:18px;
+    }
+    .logo{
+      display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;
+    }
+    .logo .mark{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent-a),var(--accent-b));box-shadow:0 6px 20px rgba(12,17,43,0.5);}
+    .logo .mark svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,0.35));}
+    h1{margin:0;font-size:28px;line-height:1.06;color:white}
+    p.lead{margin:0;opacity:0.9}
+    .features{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+    .chip{background:rgba(255,255,255,0.03);padding:8px 12px;border-radius:999px;font-size:13px}
+
+    /* right form */
+    .form-wrap{padding:22px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+    .tabs{display:flex;gap:8px;margin-bottom:16px}
+    .tab{flex:1;padding:10px;text-align:center;border-radius:10px;cursor:pointer;font-weight:600}
+    .tab.active{background:linear-gradient(90deg,var(--accent-a),var(--accent-b));color:white;box-shadow:0 8px 24px rgba(12,17,43,0.45)}
+
+    form{display:flex;flex-direction:column;gap:12px}
+    label{font-size:13px;opacity:0.95}
+    input[type=email],input[type=password],input[type=text]{background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.04);padding:12px;border-radius:10px;color:white;outline:none}
+    input:focus{box-shadow:0 6px 18px rgba(12,17,43,0.5);border-color:rgba(255,255,255,0.08)}
+    .row{display:flex;gap:12px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    .btn.primary{background:linear-gradient(90deg,var(--accent-a),var(--accent-b));color:white}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+    .helper{font-size:13px;opacity:0.85}
+    .small{font-size:13px;opacity:0.75}
+
+    .socials{display:flex;gap:10px;margin-top:6px}
+    .socials button{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted);display:flex;gap:10px;align-items:center;justify-content:center}
+
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+
+    /* password strength */
+    .strength{height:8px;border-radius:6px;background:rgba(255,255,255,0.04);overflow:hidden}
+    .strength > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3b3b,#ffb86b);transition:width 300ms}
+
+    /* success / error */
+    .note{padding:10px;border-radius:8px;font-size:14px}
+    .note.success{background:linear-gradient(90deg, rgba(12,255,185,0.08), rgba(6,182,212,0.04));color:#b6fff0}
+    .note.error{background:linear-gradient(90deg, rgba(255,66,66,0.06), rgba(255,166,166,0.03));color:#ffd6d6}
+
+    /* footer */
+    .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;opacity:0.85}
+
+    @media (max-width:880px){
+      .card{grid-template-columns:1fr;max-width:420px}
+    }
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <section class="hero" aria-hidden="false">
+      <div class="logo">
+        <div class="mark" aria-hidden="true">
+          <!-- simple shape logo -->
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 12C3 7.029 7.03 3 12 3s9 4.029 9 9-4.03 9-9 9S3 16.971 3 12z" fill="white" opacity="0.12"/><path d="M12 7l4.5 6H7.5L12 7z" fill="white"/></svg>
+        </div>
+        VisionForge
+      </div>
+      <h1>Welcome back — handsomely designed auth flows</h1>
+      <p class="lead">Place where innovation meets felicitation. A freelancer friendly economic Guide!</p>
+      <div class="features">
+        <span class="chip">Responsive</span>
+        <span class="chip">Animated</span>
+        <span class="chip">Accessible</span>
+        <span class="chip">Client-side demo</span>
+      </div>
+    </section>
+
+    <aside class="form-wrap" aria-label="Authentication form">
+      <div class="tabs" role="tablist">
+        <div class="tab active" role="tab" id="tab-login" data-target="login">Login</div>
+        <div class="tab" role="tab" id="tab-signup" data-target="signup">Sign up</div>
+      </div>
+
+      <div id="messages"></div>
+
+      <!-- LOGIN -->
+      <form id="login" autocomplete="on" style="display:block;" aria-hidden="false">
+        <label for="login-email">Email</label>
+        <input id="login-email" name="email" type="email" placeholder="you@domain.com" required />
+
+        <label for="login-pass">Password</label>
+        <div style="position:relative;">
+          <input id="login-pass" name="password" type="password" placeholder="••••••••" required />
+          <button type="button" class="btn ghost" id="toggle-login-pass" style="position:absolute;right:8px;top:8px">Show</button>
+        </div>
+
+        <div class="meta">
+          <label class="small"><input type="checkbox" id="remember"/> Remember</label>
+          <a href="#" id="fake-forgot" class="small">Forgot?</a>
+        </div>
+
+        <button class="btn primary" type="submit">Sign in</button>
+
+        <div class="small helper">Or continue with</div>
+        <div class="socials">
+          <button type="button">Google</button>
+          <button type="button">GitHub</button>
+        </div>
+      </form>
+
+      <!-- SIGNUP -->
+      <form id="signup" style="display:none;" autocomplete="on" aria-hidden="true">
+        <label for="su-email">Email</label>
+        <input id="su-email" type="email" placeholder="you@domain.com" required />
+
+        <label for="su-pass">Create password</label>
+        <div style="position:relative;">
+          <input id="su-pass" type="password" placeholder="At least 8 characters" required />
+          <button type="button" class="btn ghost" id="toggle-su-pass" style="position:absolute;right:8px;top:8px">Show</button>
+        </div>
+
+        <div class="small helper">Password strength</div>
+        <div class="strength" aria-hidden="true"><i id="strength-bar"></i></div>
+
+        <label for="su-name">Display name</label>
+        <input id="su-name" type="text" placeholder="e.g. Vedu" />
+
+        <button class="btn primary" type="submit">Create account</button>
+        <div class="small helper">By signing up you accept the <a href="#">terms</a>.</div>
+      </form>
+
+      <div class="foot">
+        <div class="small">A VisionForge Initiative 🔥</div>
+        <div class="small">v1.0</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // --- Tab switching ---
+    const tabs = document.querySelectorAll('.tab');
+    const forms = {login:document.getElementById('login'), signup:document.getElementById('signup')};
+    const messages = document.getElementById('messages');
+
+    tabs.forEach(t=>t.addEventListener('click',()=>{
+      tabs.forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      const target = t.dataset.target;
+      for(const k in forms){
+        forms[k].style.display = (k===target)?'block':'none';
+        forms[k].setAttribute('aria-hidden', k===target ? 'false' : 'true');
+      }
+      messages.innerHTML = '';
+    }));
+
+    // --- Toggle password visibility ---
+    function makeToggle(btnId, inputId){
+      const btn = document.getElementById(btnId);
+      const inp = document.getElementById(inputId);
+      btn.addEventListener('click', ()=>{
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        btn.textContent = isPwd ? 'Hide' : 'Show';
+        inp.focus();
+      });
+    }
+    makeToggle('toggle-login-pass','login-pass');
+    makeToggle('toggle-su-pass','su-pass');
+
+    // --- Password strength indicator for signup ---
+    const suPass = document.getElementById('su-pass');
+    const strengthBar = document.getElementById('strength-bar');
+    suPass.addEventListener('input', ()=>{
+      const v = suPass.value;
+      let score = 0;
+      if(v.length >= 8) score += 1;
+      if(/[A-Z]/.test(v)) score += 1;
+      if(/[0-9]/.test(v)) score += 1;
+      if(/[^A-Za-z0-9]/.test(v)) score += 1;
+      const pct = (score/4)*100;
+      strengthBar.style.width = pct + '%';
+      // color shift (css gradient used) - width is enough for demo
+    });
+
+    // --- Simple client-side account store (DEMO ONLY) ---
+    function showNote(type, txt){
+      messages.innerHTML = `<div class="note ${type}">${txt}</div>`;
+      setTimeout(()=>{ // gently remove after 4s
+        if(messages.firstChild) messages.removeChild(messages.firstChild);
+      },4000);
+    }
+
+    // helper: simple email validator
+    function validEmail(email){
+      return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+    }
+
+    // store hashed-ish password (not secure) - demo only
+    function saveAccount(email,password,name){
+      const db = JSON.parse(localStorage.getItem('portal_db')||'{}');
+      if(db[email]) return false; // exists
+      const token = btoa(email+':'+password); // not secure
+      db[email] = {hash:token,name:name||email};
+      localStorage.setItem('portal_db',JSON.stringify(db));
+      return true;
+    }
+    function auth(email,password){
+      const db = JSON.parse(localStorage.getItem('portal_db')||'{}');
+      if(!db[email]) return false;
+      return db[email].hash === btoa(email+':'+password);
+    }
+
+    // --- Signup ---
+    document.getElementById('signup').addEventListener('submit', e=>{
+      e.preventDefault();
+      const email = document.getElementById('su-email').value.trim().toLowerCase();
+      const pass = document.getElementById('su-pass').value;
+      const name = document.getElementById('su-name').value.trim();
+      if(!validEmail(email)) { showNote('error','Please enter a valid email.'); return; }
+      if(pass.length < 8) { showNote('error','Password must be at least 8 characters.'); return; }
+      const ok = saveAccount(email,pass,name);
+      if(!ok){ showNote('error','An account with that email already exists.'); return; }
+      showNote('success','Account created — you can now sign in.');
+      // switch to login tab
+      document.getElementById('tab-login').click();
+      // prefill login
+      document.getElementById('login-email').value = email;
+    });
+
+    // --- Login ---
+    document.getElementById('login').addEventListener('submit', e=>{
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-pass').value;
+      if(!validEmail(email)) { showNote('error','Please enter a valid email.'); return; }
+      if(auth(email,pass)){
+        showNote('success','Welcome back! Redirecting...');
+        // demo: show a friendly overlay or redirect simulation
+        setTimeout(()=>{
+          const db = JSON.parse(localStorage.getItem('portal_db')||'{}');
+          const user = db[email];
+          window.location.href = "dashboard.html";
+        },600);
+      } else showNote('error','Invalid credentials — check email and password.');
+    });
+
+    // --- small helper for demo 'forgot' link ---
+    document.getElementById('fake-forgot').addEventListener('click', e=>{ e.preventDefault(); showNote('small','This is a demo — password reset not implemented.');});
+
+    // Accessibility: allow Enter to submit on inputs
+    document.querySelectorAll('input').forEach(inp=>{
+      inp.addEventListener('keypress', e=>{ if(e.key === 'Enter'){ const form = inp.closest('form'); if(form) form.requestSubmit(); } });
+    });
+
+    // seed demo account for convenience (only if db empty)
+    (function seed(){
+      const db = JSON.parse(localStorage.getItem('portal_db')||'{}');
+      if(Object.keys(db).length === 0){ saveAccount('demo@demo.com','DemoPass123!','Demo User'); }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PortalCraft Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg: #0f0c1f;
+  --gradient-start: #7c3aed;
+  --gradient-end: #ec4899;
+  --text: #fff;
+  --muted: rgba(255,255,255,0.7);
+}
+* { box-sizing: border-box; }
+html,body { margin:0; height:100%; font-family:Inter, sans-serif; background: var(--bg); overflow:hidden; }
+body { display:flex; flex-direction:column; color:var(--text); }
+.fade-in { animation: fadeIn 1s ease forwards; opacity:0; }
+header { display:flex; justify-content:space-between; align-items:center; padding:20px 40px; background:rgba(255,255,255,0.05); backdrop-filter:blur(12px); border-bottom:1px solid rgba(255,255,255,0.1); }
+.logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end)); -webkit-background-clip: text; color: transparent; }
+.greet { font-size:18px; font-weight:600; }
+main { flex:1; display:grid; grid-template-columns:260px 1fr; min-height:0; overflow:hidden; }
+nav { background:rgba(255,255,255,0.03); padding:24px 20px; border-right:1px solid rgba(255,255,255,0.05); display:flex; flex-direction:column; gap:12px; }
+.nav-btn { background:transparent; border:none; color:var(--muted); font-size:15px; text-align:left; padding:10px 14px; border-radius:8px; cursor:pointer; transition: all 0.3s; }
+.nav-btn:hover { background:linear-gradient(90deg, var(--gradient-start), var(--gradient-end)); color:white; transform:translateX(6px); }
+section.content { padding:30px; overflow-y:auto; }
+.card { background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); border-radius:14px; padding:20px; margin-bottom:20px; box-shadow: 0 8px 20px rgba(124,58,237,0.2); transition: transform 0.3s, box-shadow 0.3s; }
+.card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(124,58,237,0.3); }
+.logout-btn { margin-top:auto; padding:12px; border:none; border-radius:8px; background:linear-gradient(90deg, var(--gradient-start), var(--gradient-end)); color:white; font-weight:600; cursor:pointer; transition: all 0.3s; }
+.logout-btn:hover { transform:scale(1.05); }
+.avatar-preview { width:80px; height:80px; border-radius:50%; object-fit:cover; margin-bottom:12px; border:2px solid rgba(255,255,255,0.3); transition: transform 0.3s; }
+.avatar-preview:hover { transform: scale(1.1); }
+input, select { padding:10px; border-radius:8px; border:none; outline:none; margin-bottom:10px; width:100%; background: rgba(255,255,255,0.08); color:white; }
+button { cursor:pointer; }
+.tip { font-size:16px; margin-bottom:20px; color: var(--muted); }
+.cursor-trail { position: fixed; top:0; left:0; width:12px; height:12px; border-radius:50%; pointer-events:none; background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end)); transform:translate(-50%,-50%); transition: transform 0.1s linear; }
+@keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+</style>
+</head>
+<body>
+<div class="cursor-trail" id="cursor"></div>
+<div id="transitionOverlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg);z-index:9999;opacity:1;transition: opacity 1s;"></div>
+
+<header class="fade-in">
+  <div class="logo">VisionForge</div>
+  <div class="greet" id="greet-text">Good Morning, User</div>
+</header>
+
+<main>
+  <nav class="fade-in" style="animation-delay:0.3s;">
+    <button class="nav-btn" onclick="showSection('overview')">🏠 Overview</button>
+    <button class="nav-btn" onclick="showSection('savings')">💰 View Savings</button>
+    <button class="nav-btn" onclick="showSection('tips')">📈 Finance Tips</button>
+    <button class="nav-btn" onclick="showSection('charts')">📊 Charts</button>
+    <button class="nav-btn" onclick="showSection('settings')">⚙️ Settings</button>
+    <button class="logout-btn" id="logout">Logout</button>
+  </nav>
+
+  <section class="content fade-in" style="animation-delay:0.6s;" id="content">
+    <h2>Welcome to your Dashboard</h2>
+    <div class="card">
+      <h3>Overview</h3>
+      <p>Manage finances, track expenses, and check your goals.</p>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Cursor trail
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e=>{
+  cursor.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+});
+
+// Transition overlay fade-out
+window.addEventListener('load', ()=>{
+  document.getElementById('transitionOverlay').style.opacity='0';
+  setTimeout(()=>{ document.getElementById('transitionOverlay').style.display='none'; },1000);
+});
+
+// Load user info
+const userEmail = localStorage.getItem('loggedInUser');
+const db = JSON.parse(localStorage.getItem('portal_db')||'{}');
+const user = db[userEmail] || {name:'User'};
+const hours = new Date().getHours();
+const greeting = hours<12?'Good Morning':hours<18?'Good Afternoon':'Good Evening';
+document.getElementById('greet-text').textContent = `${greeting}, ${user.name}`;
+
+// Navigation sections
+function showSection(section){
+  const content = document.getElementById('content');
+
+  if(section==='overview'){
+    content.innerHTML = `<h2>Overview</h2><div class='card fade-in'><h3>Your Finances</h3><p>Track spending and monitor goals. Animated high-tech dashboard vibe.</p></div>`;
+  } 
+  else if(section==='savings'){
+    content.innerHTML = `
+      <h2>View Savings & Expenses</h2>
+      <div class='card fade-in' style='animation-delay:0.1s;'>
+        <h3>Add Monthly Saving</h3>
+        <input type='number' id='save-input' placeholder='Enter saving amount'>
+        <button onclick='addSaving()'>Add Saving</button>
+        <h3>Total Saved: ₹<span id='total-save'>0</span></h3>
+      </div>
+      <div class='card fade-in' style='animation-delay:0.3s;'>
+        <h3>Add Expenses</h3>
+        <label>Food</label><input type='number' id='food-exp' placeholder='Amount'>
+        <label>Travel</label><input type='number' id='travel-exp' placeholder='Amount'>
+        <label>Bills</label><input type='number' id='bills-exp' placeholder='Amount'>
+        <label>EMI Payment</label><input type='number' id='emi-exp' placeholder='Amount'>
+        <label>Miscellaneous</label><input type='number' id='misc-exp' placeholder='Amount'>
+        <button onclick='addExpenses()'>Add Expenses</button>
+       <canvas id='expensePieChart' width="30" height="30" style="margin-top:20px;"></canvas>
+
+      </div>
+    `;
+    loadSavings();
+    renderExpenseChart();
+  } 
+  else if(section==='tips'){
+    const tips = ['Invest early and consistently.','Track monthly expenses.','Build an emergency fund covering 6 months.','Review subscriptions monthly.'];
+    const index = new Date().getDate() % tips.length;
+    content.innerHTML = `<h2>Finance Tips</h2><div class='card tip'>${tips[index]}</div>`;
+  } 
+  else if(section==='charts'){
+    content.innerHTML = `
+      <h2>Charts</h2>
+      <div class='card fade-in'>
+        <canvas id='barChart'></canvas>
+      </div>
+    `;
+    renderSavingsChart();
+  } 
+  else if(section==='settings'){
+    content.innerHTML = `
+      <h2>Settings</h2>
+      <div class='card'>
+        <h3>Profile Avatar</h3>
+        <input type='file' id='avatarInput' accept='image/*'><br>
+        <img id='avatarPreview' class='avatar-preview' src=''>
+      </div>
+    `;
+    const avatarInput = document.getElementById('avatarInput');
+    const avatarPreview = document.getElementById('avatarPreview');
+    avatarPreview.src = localStorage.getItem('avatar_'+userEmail) || '';
+    avatarInput.addEventListener('change', e=>{
+      const reader = new FileReader();
+      reader.onload = function(){
+        avatarPreview.src = reader.result;
+        localStorage.setItem('avatar_'+userEmail, reader.result);
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+  }
+}
+
+// Logout
+document.getElementById('logout').addEventListener('click', ()=>{ 
+  localStorage.removeItem('loggedInUser'); 
+  window.location.href='index.html'; 
+});
+
+// Savings functions
+function addSaving(){
+  const val = parseFloat(document.getElementById('save-input').value)||0;
+  let savings = JSON.parse(localStorage.getItem('savings_'+userEmail)||'[]');
+  savings.push(val);
+  localStorage.setItem('savings_'+userEmail, JSON.stringify(savings));
+  loadSavings();
+}
+function loadSavings(){
+  const savings = JSON.parse(localStorage.getItem('savings_'+userEmail)||'[]');
+  const total = savings.reduce((a,b)=>a+b,0);
+  document.getElementById('total-save').textContent = total;
+}
+
+// Savings Bar Chart
+let savingsChartInstance = null;
+function renderSavingsChart(){
+  const ctx = document.getElementById('barChart')?.getContext('2d');
+  if(!ctx) return;
+  const savings = JSON.parse(localStorage.getItem('savings_'+userEmail)||'[]');
+  if(savingsChartInstance) savingsChartInstance.destroy();
+  savingsChartInstance = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:savings.map((_,i)=>`Month ${i+1}`),
+      datasets:[{label:'Savings', data:savings, backgroundColor:'rgba(124,58,237,0.7)'}]
+    },
+    options:{responsive:true, animation:{duration:1000}}
+  });
+}
+
+// Expenses functions & Pie chart
+function addExpenses(){
+  const categories = ['Food','Travel','Bills','EMI Payment','Miscellaneous'];
+  const values = [
+    parseFloat(document.getElementById('food-exp').value)||0,
+    parseFloat(document.getElementById('travel-exp').value)||0,
+    parseFloat(document.getElementById('bills-exp').value)||0,
+    parseFloat(document.getElementById('emi-exp').value)||0,
+    parseFloat(document.getElementById('misc-exp').value)||0
+  ];
+
+  let exp = JSON.parse(localStorage.getItem('expenses_'+userEmail)||'{"Food":0,"Travel":0,"Bills":0,"EMI Payment":0,"Miscellaneous":0}');
+  categories.forEach((cat,i)=>{ exp[cat] = (exp[cat]||0)+values[i]; });
+  localStorage.setItem('expenses_'+userEmail, JSON.stringify(exp));
+  renderExpenseChart();
+}
+
+let expensePieChartInstance = null;
+function renderExpenseChart(){
+  const ctx = document.getElementById('expensePieChart')?.getContext('2d');
+  if(!ctx) return;
+  const expData = JSON.parse(localStorage.getItem('expenses_'+userEmail)||'{"Food":0,"Travel":0,"Bills":0,"EMI Payment":0,"Miscellaneous":0}');
+  const labels = Object.keys(expData);
+  const data = Object.values(expData);
+  if(expensePieChartInstance) expensePieChartInstance.destroy();
+  expensePieChartInstance = new Chart(ctx,{
+    type:'pie',
+    data:{
+      labels:labels,
+      datasets:[{
+        data:data,
+        backgroundColor:['#ec4899','#db2777','#a21caf','#9333ea','#7c3aed'],
+        borderColor:'#fff',
+        borderWidth:2,
+        hoverOffset: 20
+      }]
+    },
+    options:{
+      responsive:true,
+      animation:{animateScale:true, animateRotate:true, duration:1200},
+      plugins:{
+        tooltip:{enabled:true, backgroundColor:'#7c3aed', titleColor:'#fff', bodyColor:'#fff', bodyFont:{weight:'bold'}},
+        legend:{position:'bottom', labels:{color:'#fff', font:{size:14, weight:'600'}}}
+      }
+    }
+  });
+}
+
+// Initial section
+showSection('overview');
+</script>
+</body>
+</html>
