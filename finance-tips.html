@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Finance Tips Chatbot</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body, html {
+  margin:0; padding:0; height:100%; width:100%;
+  font-family: Inter, sans-serif;
+  background: #0f0c1f;
+  overflow:hidden;
+  color:white;
+}
+h1 { text-align:center; margin-top:30px; font-size:32px; }
+
+.chat-container {
+  position:relative;
+  z-index:2;
+  margin:0 auto;
+  margin-top:40px;
+  width:380px;
+  max-width:95%;
+  background: rgba(0,0,0,0.3);
+  padding:20px;
+  border-radius:14px;
+  backdrop-filter: blur(8px);
+}
+
+.prompt-btn {
+  background: rgba(255,255,255,0.1);
+  border:none; border-radius:8px;
+  padding:10px; margin:5px 0;
+  width:100%; cursor:pointer;
+  color:white; font-weight:600;
+  transition: all 0.3s;
+}
+.prompt-btn:hover { background: rgba(255,255,255,0.3); transform: scale(1.05); }
+
+.response {
+  margin-top:15px;
+  background: rgba(255,255,255,0.1);
+  padding:12px;
+  border-radius:10px;
+  min-height:50px;
+  transition: all 0.4s ease;
+  opacity:0;
+  transform: translateY(10px);
+}
+
+.chart-container {
+  margin-top:15px;
+  background: rgba(255,255,255,0.1);
+  border-radius:10px;
+  padding:10px;
+  display:none;
+}
+
+.cursor-trail {
+  position: fixed; top:0; left:0;
+  width:16px; height:16px;
+  border-radius:50%;
+  pointer-events:none;
+  background: linear-gradient(135deg,#7c3aed,#ec4899);
+  transform: translate(-50%,-50%);
+  transition: transform 0.08s linear;
+  z-index:3;
+}
+
+#smokeCanvas {
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  z-index:1;
+}
+</style>
+</head>
+<body>
+
+<canvas id="smokeCanvas"></canvas>
+<div class="cursor-trail" id="cursor"></div>
+
+<h1>Finance Tips Chatbot</h1>
+<div class="chat-container" id="chatContainer">
+  <div id="options">
+    <button class="prompt-btn" onclick="selectOption('start','save')">How can I save more each month?</button>
+    <button class="prompt-btn" onclick="selectOption('start','invest')">Best way to invest small money?</button>
+    <button class="prompt-btn" onclick="selectOption('start','track')">How to track my expenses?</button>
+    <button class="prompt-btn" onclick="selectOption('start','emi')">Tips for paying EMIs efficiently?</button>
+    <button class="prompt-btn" onclick="selectOption('start','reduce')">How to reduce unnecessary spending?</button>
+  </div>
+  <div class="response" id="botResponse">Select a prompt to get advice.</div>
+  <div class="chart-container" id="chartContainer">
+    <canvas id="miniChart"></canvas>
+  </div>
+</div>
+
+<script>
+// Cursor trail
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e=>{
+  cursor.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+});
+
+// Smoke background
+const canvas = document.getElementById('smokeCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+for(let i=0;i<80;i++){
+  particles.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    size: Math.random()*50+20,
+    speed: Math.random()*0.3+0.1,
+    alpha: Math.random()*0.2+0.05
+  });
+}
+function animateSmoke(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{
+    ctx.beginPath();
+    let gradient = ctx.createRadialGradient(p.x,p.y,p.size*0.1,p.x,p.y,p.size);
+    gradient.addColorStop(0,'rgba(124,58,237,'+p.alpha+')');
+    gradient.addColorStop(1,'rgba(236,72,153,0)');
+    ctx.fillStyle = gradient;
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fill();
+    p.y -= p.speed;
+    if(p.y+p.size<0){ p.y=canvas.height+Math.random()*50; p.x=Math.random()*canvas.width; }
+  });
+  requestAnimationFrame(animateSmoke);
+}
+animateSmoke();
+window.addEventListener('resize', ()=>{
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+});
+
+// Decision tree bot with mini charts
+let miniChartInstance = null;
+const botResponses = {
+  save: {
+    text:"Set a monthly budget and save at least 20% automatically.",
+    follow:[
+      {text:"Budgeting tips", type:"bar", data:[60,40], labels:["Income","Expenses"]},
+      {text:"Automate saving", type:"pie", data:[20,80], labels:["Saved","Remaining"]},
+      {text:"Emergency fund", type:"bar", data:[2,6], labels:["Saved months","Goal months"]}
+    ]
+  },
+  invest: {
+    text:"Start with SIPs in mutual funds; consistency matters more than amount.",
+    follow:[
+      {text:"Stocks", type:"bar", data:[50,50], labels:["Safe","Risk"]},
+      {text:"Mutual Funds", type:"pie", data:[70,30], labels:["Growth","Stable"]},
+      {text:"Cryptocurrency", type:"bar", data:[30,70], labels:["Low Risk","High Risk"]}
+    ]
+  },
+  track: { text:"Use expense tracking apps or maintain a spreadsheet; categorize every expense." },
+  emi: { text:"Prioritize high-interest EMIs first and consider refinancing if possible." },
+  reduce: { text:"Review subscriptions, avoid impulse buys, track discretionary spending." }
+};
+
+function selectOption(level, choice){
+  const respDiv = document.getElementById('botResponse');
+  const chartContainer = document.getElementById('chartContainer');
+  chartContainer.style.display='none';
+  if(miniChartInstance){ miniChartInstance.destroy(); miniChartInstance=null; }
+
+  respDiv.style.opacity=0;
+  setTimeout(()=>{
+    respDiv.textContent = botResponses[choice].text;
+    respDiv.style.opacity=1;
+  },200);
+
+  if(botResponses[choice].follow){
+    const optionsDiv = document.getElementById('options');
+    optionsDiv.innerHTML = '';
+    botResponses[choice].follow.forEach(f=>{
+      const btn = document.createElement('button');
+      btn.className='prompt-btn';
+      btn.textContent=f.text;
+      btn.onclick = ()=>{
+        respDiv.style.opacity=0;
+        setTimeout(()=>{ respDiv.textContent = "Tip: "+f.text; respDiv.style.opacity=1; },200);
+
+        // Show mini chart
+        chartContainer.style.display='block';
+        const ctx = document.getElementById('miniChart').getContext('2d');
+        if(miniChartInstance) miniChartInstance.destroy();
+        miniChartInstance = new Chart(ctx,{
+          type:f.type,
+          data:{
+            labels:f.labels,
+            datasets:[{data:f.data, backgroundColor:['#7c3aed','#ec4899']}]
+          },
+          options:{responsive:true, animation:{duration:1000}}
+        });
+      };
+      optionsDiv.appendChild(btn);
+    });
+  }
+}
+</script>
+</body>
+</html>
