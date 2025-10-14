@@ -212,7 +212,7 @@
   </div>
 
   <script>
-    /* Custom glowing cursor logic */
+    // Custom glowing cursor logic
     const cursorDot = document.querySelector(".cursor-dot");
     const cursorOutline = document.querySelector(".cursor-outline");
     window.addEventListener("mousemove", (e) => {
@@ -226,32 +226,35 @@
     const sendBtn = document.getElementById("sendBtn");
     const messages = document.getElementById("messages");
 
+    // Knowledge base
     const knowledge = [
-      {pattern:/save|saving|budget|expenses|spend/i,replies:[
-        "A great start is the 50/30/20 rule — 50% needs, 30% wants, 20% savings.",
-        "Automate your savings — pay yourself first.",
-        "Trim recurring costs: cancel unused subscriptions or negotiate bills yearly."
+      { pattern: /\b(hi|hello|hey|hola|greetings|yo|sup)\b/i, replies: [
+        "Hey there 👋! How’s your financial journey going today?",
+        "Hello! Ready to talk markets or money management?",
+        "Hi! I’m here to guide you with stocks, crypto, or savings advice."
       ]},
-      {pattern:/stock|invest|market|portfolio/i,replies:[
-        "Invest regularly using dollar-cost averaging — it helps reduce volatility.",
-        "Diversify your investments to manage risk and improve stability.",
-        "Avoid timing the market — focus on time *in* the market."
+      { pattern: /save|saving|budget|expenses|spend/i, replies: [
+        "Start with the 50/30/20 rule: 50% needs, 30% wants, 20% savings.",
+        "Automate your savings — it’s the easiest way to stay consistent.",
+        "Track your spending weekly — awareness creates control."
       ]},
-      {pattern:/fintech|app|digital|bank|neobank/i,replies:[
-        "Fintech merges finance and tech — think of digital banks, robo-advisors, and payment apps.",
-        "Neobanks often provide higher interest rates and lower fees."
+      { pattern: /stock|invest|market|portfolio|nifty|sensex/i, replies: [
+        "Long-term investing in index funds often beats short-term trading.",
+        "Diversify your portfolio — mix equities, ETFs, and bonds.",
+        "Buy quality stocks and hold them through volatility."
       ]},
-      {pattern:/crypto|bitcoin|blockchain/i,replies:[
-        "Blockchain ensures transparent, secure transactions — it’s the tech behind crypto.",
-        "Crypto can be volatile — invest cautiously and diversify."
+      { pattern: /crypto|bitcoin|ethereum|blockchain|altcoin/i, replies: [
+        "Crypto is high-risk, high-reward — never invest more than you can afford to lose.",
+        "Bitcoin is like digital gold — Ethereum powers decentralized apps.",
+        "Diversify across major coins and avoid hype-based tokens."
       ]},
-      {pattern:/loan|credit|debt/i,replies:[
-        "Pay off high-interest loans first — that’s an instant return.",
-        "Keep your credit utilization under 30% to improve your score."
+      { pattern: /loan|credit|debt/i, replies: [
+        "Pay off high-interest debt first — it’s like earning a guaranteed return.",
+        "Keep credit usage under 30% of your limit to maintain a strong score."
       ]},
-      {pattern:/retire|401k|pension/i,replies:[
-        "Start saving early — compound growth accelerates over decades.",
-        "Always claim your employer’s 401(k) match — it’s free money!"
+      { pattern: /retire|401k|pension/i, replies: [
+        "Start retirement investing early — compound interest is magic.",
+        "Always grab that employer match on 401(k) if available!"
       ]}
     ];
 
@@ -293,15 +296,24 @@
     }
 
     function getReply(inputText) {
+      // Check if input is a number 1-10
+      const num = parseInt(inputText);
+      if (!isNaN(num) && num >= 1 && num <= 10) {
+        if (num <= 4) return "Your score is low — it’s time to focus on saving more and spending wisely 💰.";
+        if (num <= 7) return "That’s a balanced score! Keep saving, but also invest in moderate funds 📊.";
+        return "Great! You can take more calculated risks — explore stock markets and mutual funds 🚀.";
+      }
+
       for (const item of knowledge) {
         if (item.pattern.test(inputText)) {
           return item.replies[Math.floor(Math.random() * item.replies.length)];
         }
       }
+
       const generic = [
-        "Hmm, interesting question — could you clarify?",
-        "NivraBot suggests starting small and being consistent.",
-        "Always keep learning — financial awareness is your greatest asset."
+        "Interesting! Could you clarify a bit more?",
+        "Financial growth comes from discipline and curiosity — keep learning 📈.",
+        "I might not know that yet, but I can help with investing or saving tips!"
       ];
       return generic[Math.floor(Math.random() * generic.length)];
     }
@@ -318,7 +330,7 @@
         const replyText = getReply(text);
         const botMsg = addMessage("", "bot");
         typeText(botMsg.querySelector("span"), replyText, 25);
-      }, 1000 + Math.random() * 800);
+      }, 800 + Math.random() * 600);
     }
 
     sendBtn.addEventListener("click", handleUserInput);
