@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NivraBot – Your FinTech Assistant</title>
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #111827;
+      --accent1: #22d3ee;
+      --accent2: #6366f1;
+      --glass: rgba(255, 255, 255, 0.05);
+      --muted: #94a3b8;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top left, rgba(99,102,241,0.2), transparent 50%),
+                  radial-gradient(circle at bottom right, rgba(34,211,238,0.2), transparent 50%),
+                  linear-gradient(180deg, var(--bg1), var(--bg2));
+      color: #e2e8f0;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    /* Custom glowing cursor */
+    .cursor-dot, .cursor-outline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+    }
+
+    .cursor-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent1);
+      box-shadow: 0 0 10px var(--accent1);
+      transition: transform 0.1s ease;
+    }
+
+    .cursor-outline {
+      width: 35px;
+      height: 35px;
+      border: 2px solid var(--accent2);
+      opacity: 0.5;
+      transition: all 0.15s ease;
+    }
+
+    .chat-container {
+      width: 90%;
+      max-width: 820px;
+      height: 80vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      backdrop-filter: blur(16px);
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 40px rgba(0,0,0,0.4);
+      overflow: hidden;
+      animation: fadeIn 1.2s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(40px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    header {
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      padding: 16px 24px;
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 75%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.4;
+      font-size: 15px;
+      animation: pop 0.3s ease;
+      white-space: pre-wrap;
+      position: relative;
+    }
+
+    @keyframes pop {
+      from {transform: scale(0.9); opacity: 0;}
+      to {transform: scale(1); opacity: 1;}
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent2), var(--accent1));
+      color: #0f172a;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 6px;
+      height: 16px;
+      background: var(--accent1);
+      margin-left: 3px;
+      animation: blinkCursor 0.8s infinite;
+      vertical-align: bottom;
+    }
+
+    @keyframes blinkCursor {
+      0%, 50% {opacity: 1;}
+      51%, 100% {opacity: 0;}
+    }
+
+    .input-bar {
+      display: flex;
+      gap: 10px;
+      padding: 16px;
+      background: rgba(0,0,0,0.3);
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    input {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      padding: 12px 16px;
+      color: white;
+      font-size: 15px;
+      outline: none;
+    }
+
+    button {
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      border: none;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #0f172a;
+      transition: transform 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+    }
+
+    .typing {
+      display: flex;
+      gap: 4px;
+      padding: 10px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      background: var(--muted);
+      border-radius: 50%;
+      animation: blink 1.2s infinite ease-in-out;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-4px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Custom Cursor Elements -->
+  <div class="cursor-dot"></div>
+  <div class="cursor-outline"></div>
+
+  <div class="chat-container">
+    <header>🤖 NivraBot — Your FinTech Assistant</header>
+    <div class="messages" id="messages">
+      <div class="msg bot">Hello! I’m <b>NivraBot</b> — your finance assistant. Ask me about saving, investing, or fintech!</div>
+    </div>
+    <div class="input-bar">
+      <input id="userInput" placeholder="Type your question..." />
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <script>
+    /* Custom glowing cursor logic */
+    const cursorDot = document.querySelector(".cursor-dot");
+    const cursorOutline = document.querySelector(".cursor-outline");
+    window.addEventListener("mousemove", (e) => {
+      cursorDot.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      cursorOutline.animate({
+        transform: `translate(${e.clientX}px, ${e.clientY}px)`
+      }, { duration: 500, fill: "forwards" });
+    });
+
+    const input = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const messages = document.getElementById("messages");
+
+    const knowledge = [
+      {pattern:/save|saving|budget|expenses|spend/i,replies:[
+        "A great start is the 50/30/20 rule — 50% needs, 30% wants, 20% savings.",
+        "Automate your savings — pay yourself first.",
+        "Trim recurring costs: cancel unused subscriptions or negotiate bills yearly."
+      ]},
+      {pattern:/stock|invest|market|portfolio/i,replies:[
+        "Invest regularly using dollar-cost averaging — it helps reduce volatility.",
+        "Diversify your investments to manage risk and improve stability.",
+        "Avoid timing the market — focus on time *in* the market."
+      ]},
+      {pattern:/fintech|app|digital|bank|neobank/i,replies:[
+        "Fintech merges finance and tech — think of digital banks, robo-advisors, and payment apps.",
+        "Neobanks often provide higher interest rates and lower fees."
+      ]},
+      {pattern:/crypto|bitcoin|blockchain/i,replies:[
+        "Blockchain ensures transparent, secure transactions — it’s the tech behind crypto.",
+        "Crypto can be volatile — invest cautiously and diversify."
+      ]},
+      {pattern:/loan|credit|debt/i,replies:[
+        "Pay off high-interest loans first — that’s an instant return.",
+        "Keep your credit utilization under 30% to improve your score."
+      ]},
+      {pattern:/retire|401k|pension/i,replies:[
+        "Start saving early — compound growth accelerates over decades.",
+        "Always claim your employer’s 401(k) match — it’s free money!"
+      ]}
+    ];
+
+    function addMessage(text, sender = "bot") {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.innerHTML = `<span>${text}</span>`;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    function addTyping() {
+      const div = document.createElement("div");
+      div.className = "msg bot typing";
+      div.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    function typeText(target, text, speed = 30) {
+      let i = 0;
+      target.innerHTML = "";
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+      target.appendChild(cursor);
+
+      function typeNext() {
+        if (i < text.length) {
+          target.insertBefore(document.createTextNode(text[i]), cursor);
+          i++;
+          setTimeout(typeNext, speed);
+        } else {
+          cursor.remove();
+        }
+      }
+      typeNext();
+    }
+
+    function getReply(inputText) {
+      for (const item of knowledge) {
+        if (item.pattern.test(inputText)) {
+          return item.replies[Math.floor(Math.random() * item.replies.length)];
+        }
+      }
+      const generic = [
+        "Hmm, interesting question — could you clarify?",
+        "NivraBot suggests starting small and being consistent.",
+        "Always keep learning — financial awareness is your greatest asset."
+      ];
+      return generic[Math.floor(Math.random() * generic.length)];
+    }
+
+    function handleUserInput() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage(text, "user");
+      input.value = "";
+
+      const typing = addTyping();
+      setTimeout(() => {
+        typing.remove();
+        const replyText = getReply(text);
+        const botMsg = addMessage("", "bot");
+        typeText(botMsg.querySelector("span"), replyText, 25);
+      }, 1000 + Math.random() * 800);
+    }
+
+    sendBtn.addEventListener("click", handleUserInput);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleUserInput();
+    });
+  </script>
+</body>
+</html>
